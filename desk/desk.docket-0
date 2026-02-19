@@ -1,0 +1,11 @@
+:~
+  title+'RHR Tracker'
+  info+'Resting heart rate experiment tracker'
+  color+0xef.4444
+  image+'https://em-content.zobj.net/source/apple/391/red-heart_2764-fe0f.png'
+  glob-ames+[~malmur-halmex 0v0]
+  base+'rhr'
+  version+[0 1 0]
+  website+'https://github.com/tloncorp/rhr-tracker'
+  license+'MIT'
+==

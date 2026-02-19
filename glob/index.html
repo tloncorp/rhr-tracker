@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RHR Experiment Tracker</title>
+  <style>
+    :root {
+      --bg-primary: #0a0a0a;
+      --bg-card: #141414;
+      --bg-card-hover: #1a1a1a;
+      --border: #2a2a2a;
+      --text-primary: #ffffff;
+      --text-secondary: #888888;
+      --text-muted: #555555;
+      --accent: #3b82f6;
+      --zone2: #22c55e;
+      --hiit: #f97316;
+      --rest: #374151;
+      --success: #10b981;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro', 'Inter', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 2rem;
+    }
+
+    .header h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .header .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+    }
+
+    .header .subtitle a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 2rem;
+    }
+
+    .stat {
+      background: var(--bg-card);
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.success {
+      color: var(--success);
+    }
+
+    /* Progress Bar */
+    .progress-section {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      border: 1px solid var(--border);
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .progress-title {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .progress-percent {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--zone2), var(--accent));
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    .legend-dot.zone2 { background: var(--zone2); }
+    .legend-dot.hiit { background: var(--hiit); }
+    .legend-dot.rest { background: var(--rest); }
+
+    /* Calendar Grid */
+    .calendar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .week {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .week-label {
+      width: 60px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .week-days {
+      display: flex;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .day {
+      flex: 1;
+      aspect-ratio: 1;
+      max-width: 48px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+
+    .day:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--text-muted);
+    }
+
+    .day.zone2 {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--zone2);
+    }
+
+    .day.hiit {
+      background: rgba(249, 115, 22, 0.2);
+      border-color: var(--hiit);
+    }
+
+    .day.rest {
+      background: var(--rest);
+      border-color: var(--rest);
+    }
+
+    .day.today {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .day.future {
+      opacity: 0.4;
+    }
+
+    .day-date {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .day-minutes {
+      font-size: 0.6rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .week-total {
+      width: 60px;
+      text-align: right;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Input Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .modal h3 {
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .modal-field {
+      margin-bottom: 1rem;
+    }
+
+    .modal-field label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-field input, .modal-field select {
+      width: 100%;
+      padding: 0.75rem;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 1rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 0.75rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text-primary);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    /* RHR Chart */
+    .rhr-section {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      border: 1px solid var(--border);
+    }
+
+    .rhr-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 1rem;
+    }
+
+    .rhr-title {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .rhr-current {
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    .rhr-chart {
+      height: 120px;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .rhr-bar {
+      flex: 1;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+      min-height: 4px;
+      position: relative;
+    }
+
+    .rhr-bar::after {
+      content: attr(data-value);
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      padding-bottom: 4px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .rhr-bar:hover::after {
+      opacity: 1;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: 3rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 1rem;
+      }
+      
+      .day {
+        max-width: 36px;
+      }
+      
+      .week-label, .week-total {
+        width: 40px;
+        font-size: 0.65rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>RHR 50 → 45 Experiment</h1>
+      <p class="subtitle">8-week zone 2 + HIIT plan · <span id="date-range"></span> · <a href="#" id="edit-config">Settings</a></p>
+    </header>
+
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label">Total Z2</div>
+        <div class="stat-value" id="total-z2">0m</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Target</div>
+        <div class="stat-value" id="target-z2">1680m</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">This Week</div>
+        <div class="stat-value" id="week-z2">0m</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">HIIT Done</div>
+        <div class="stat-value" id="hiit-done">0 / 8</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Week</div>
+        <div class="stat-value" id="current-week">1 of 8</div>
+      </div>
+    </div>
+
+    <div class="progress-section">
+      <div class="progress-header">
+        <span class="progress-title">Overall Progress</span>
+        <span class="progress-percent" id="progress-percent">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot zone2"></span> Zone 2</div>
+      <div class="legend-item"><span class="legend-dot hiit"></span> HIIT</div>
+      <div class="legend-item"><span class="legend-dot rest"></span> Rest</div>
+    </div>
+
+    <div class="calendar" id="calendar"></div>
+
+    <div class="rhr-section">
+      <div class="rhr-header">
+        <span class="rhr-title">Resting Heart Rate Trend</span>
+        <span class="rhr-current" id="rhr-current">-- bpm</span>
+      </div>
+      <div class="rhr-chart" id="rhr-chart"></div>
+    </div>
+
+    <footer class="footer">
+      Inspired by <a href="https://x.com/karpathy/status/2024583544157458452" target="_blank">@karpathy</a> · 
+      Hosted on <a href="https://tlon.io" target="_blank">Urbit</a>
+    </footer>
+  </div>
+
+  <!-- Log Workout Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h3 id="modal-title">Log Workout</h3>
+      <div class="modal-field">
+        <label>Type</label>
+        <select id="workout-type">
+          <option value="zone2">Zone 2</option>
+          <option value="hiit">HIIT</option>
+          <option value="rest">Rest Day</option>
+        </select>
+      </div>
+      <div class="modal-field" id="minutes-field">
+        <label>Minutes</label>
+        <input type="number" id="workout-minutes" placeholder="30" min="0" max="300">
+      </div>
+      <div class="modal-field" id="rhr-field">
+        <label>Morning RHR (optional)</label>
+        <input type="number" id="workout-rhr" placeholder="48" min="30" max="100">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Config
+    const CONFIG = {
+      startDate: new Date('2026-02-19'),
+      weeks: 8,
+      weeklyZ2Target: 210, // minutes per week
+      storageKey: 'rhr-experiment'
+    };
+
+    // State
+    let workouts = {};
+    let selectedDate = null;
+
+    // Utils
+    const formatDate = (d) => d.toISOString().split('T')[0];
+    const parseDate = (s) => new Date(s + 'T00:00:00');
+    const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
+    const formatShortDate = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    // Initialize
+    function init() {
+      loadData();
+      renderDateRange();
+      renderCalendar();
+      renderStats();
+      renderRHRChart();
+      setupEventListeners();
+    }
+
+    function loadData() {
+      const saved = localStorage.getItem(CONFIG.storageKey);
+      if (saved) {
+        const data = JSON.parse(saved);
+        workouts = data.workouts || {};
+        if (data.config) {
+          CONFIG.startDate = new Date(data.config.startDate);
+          CONFIG.weeks = data.config.weeks || 8;
+          CONFIG.weeklyZ2Target = data.config.weeklyZ2Target || 210;
+        }
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(CONFIG.storageKey, JSON.stringify({
+        workouts,
+        config: {
+          startDate: CONFIG.startDate.toISOString(),
+          weeks: CONFIG.weeks,
+          weeklyZ2Target: CONFIG.weeklyZ2Target
+        }
+      }));
+    }
+
+    function renderDateRange() {
+      const endDate = addDays(CONFIG.startDate, CONFIG.weeks * 7 - 1);
+      const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      document.getElementById('date-range').textContent = `${fmt(CONFIG.startDate)} — ${fmt(endDate)}`;
+    }
+
+    function renderCalendar() {
+      const calendar = document.getElementById('calendar');
+      calendar.innerHTML = '';
+      const today = formatDate(new Date());
+      const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+      for (let w = 0; w < CONFIG.weeks; w++) {
+        const weekDiv = document.createElement('div');
+        weekDiv.className = 'week';
+
+        const label = document.createElement('div');
+        label.className = 'week-label';
+        label.textContent = `Week ${w + 1}`;
+        weekDiv.appendChild(label);
+
+        const daysDiv = document.createElement('div');
+        daysDiv.className = 'week-days';
+
+        let weekMinutes = 0;
+
+        for (let d = 0; d < 7; d++) {
+          const date = addDays(CONFIG.startDate, w * 7 + d);
+          const dateStr = formatDate(date);
+          const workout = workouts[dateStr];
+          const isToday = dateStr === today;
+          const isFuture = date > new Date();
+
+          const dayDiv = document.createElement('div');
+          dayDiv.className = 'day';
+          if (workout?.type) dayDiv.classList.add(workout.type);
+          if (isToday) dayDiv.classList.add('today');
+          if (isFuture) dayDiv.classList.add('future');
+          dayDiv.dataset.date = dateStr;
+
+          const dateNum = document.createElement('div');
+          dateNum.className = 'day-date';
+          dateNum.textContent = date.getDate();
+          dayDiv.appendChild(dateNum);
+
+          if (workout?.minutes) {
+            const mins = document.createElement('div');
+            mins.className = 'day-minutes';
+            mins.textContent = `${workout.minutes}m`;
+            dayDiv.appendChild(mins);
+            if (workout.type === 'zone2') weekMinutes += workout.minutes;
+          }
+
+          daysDiv.appendChild(dayDiv);
+        }
+
+        weekDiv.appendChild(daysDiv);
+
+        const total = document.createElement('div');
+        total.className = 'week-total';
+        total.textContent = `${weekMinutes}m`;
+        weekDiv.appendChild(total);
+
+        calendar.appendChild(weekDiv);
+      }
+    }
+
+    function renderStats() {
+      let totalZ2 = 0;
+      let hiitCount = 0;
+      let thisWeekZ2 = 0;
+      const today = new Date();
+      const currentWeekNum = Math.floor((today - CONFIG.startDate) / (7 * 86400000)) + 1;
+      const clampedWeek = Math.max(1, Math.min(currentWeekNum, CONFIG.weeks));
+
+      Object.entries(workouts).forEach(([date, w]) => {
+        if (w.type === 'zone2') totalZ2 += w.minutes || 0;
+        if (w.type === 'hiit') hiitCount++;
+        
+        const d = parseDate(date);
+        const weekNum = Math.floor((d - CONFIG.startDate) / (7 * 86400000));
+        if (weekNum === clampedWeek - 1 && w.type === 'zone2') {
+          thisWeekZ2 += w.minutes || 0;
+        }
+      });
+
+      const totalTarget = CONFIG.weeklyZ2Target * CONFIG.weeks;
+      const progress = Math.min(100, Math.round((totalZ2 / totalTarget) * 100));
+
+      document.getElementById('total-z2').textContent = `${totalZ2}m`;
+      document.getElementById('target-z2').textContent = `${totalTarget}m`;
+      document.getElementById('week-z2').textContent = `${thisWeekZ2}m`;
+      document.getElementById('hiit-done').textContent = `${hiitCount} / ${CONFIG.weeks}`;
+      document.getElementById('current-week').textContent = `${clampedWeek} of ${CONFIG.weeks}`;
+      document.getElementById('progress-percent').textContent = `${progress}%`;
+      document.getElementById('progress-fill').style.width = `${progress}%`;
+    }
+
+    function renderRHRChart() {
+      const chart = document.getElementById('rhr-chart');
+      chart.innerHTML = '';
+
+      const rhrData = Object.entries(workouts)
+        .filter(([_, w]) => w.rhr)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(-14);
+
+      if (rhrData.length === 0) {
+        chart.innerHTML = '<div style="color: var(--text-muted); font-size: 0.8rem; width: 100%; text-align: center;">Log your morning RHR to see trends</div>';
+        return;
+      }
+
+      const values = rhrData.map(([_, w]) => w.rhr);
+      const min = Math.min(...values) - 2;
+      const max = Math.max(...values) + 2;
+      const range = max - min;
+
+      document.getElementById('rhr-current').textContent = `${values[values.length - 1]} bpm`;
+
+      rhrData.forEach(([date, w]) => {
+        const bar = document.createElement('div');
+        bar.className = 'rhr-bar';
+        bar.style.height = `${((w.rhr - min) / range) * 100}%`;
+        bar.dataset.value = w.rhr;
+        bar.title = `${formatShortDate(parseDate(date))}: ${w.rhr} bpm`;
+        chart.appendChild(bar);
+      });
+    }
+
+    function setupEventListeners() {
+      // Day click
+      document.getElementById('calendar').addEventListener('click', (e) => {
+        const day = e.target.closest('.day');
+        if (day) {
+          selectedDate = day.dataset.date;
+          openModal();
+        }
+      });
+
+      // Modal
+      document.getElementById('modal-cancel').addEventListener('click', closeModal);
+      document.getElementById('modal-save').addEventListener('click', saveWorkout);
+      document.getElementById('modal').addEventListener('click', (e) => {
+        if (e.target.id === 'modal') closeModal();
+      });
+
+      // Type change
+      document.getElementById('workout-type').addEventListener('change', (e) => {
+        document.getElementById('minutes-field').style.display = 
+          e.target.value === 'rest' ? 'none' : 'block';
+      });
+    }
+
+    function openModal() {
+      const workout = workouts[selectedDate] || {};
+      document.getElementById('modal-title').textContent = `Log: ${formatShortDate(parseDate(selectedDate))}`;
+      document.getElementById('workout-type').value = workout.type || 'zone2';
+      document.getElementById('workout-minutes').value = workout.minutes || '';
+      document.getElementById('workout-rhr').value = workout.rhr || '';
+      document.getElementById('minutes-field').style.display = 
+        workout.type === 'rest' ? 'none' : 'block';
+      document.getElementById('modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+      selectedDate = null;
+    }
+
+    function saveWorkout() {
+      const type = document.getElementById('workout-type').value;
+      const minutes = parseInt(document.getElementById('workout-minutes').value) || 0;
+      const rhr = parseInt(document.getElementById('workout-rhr').value) || null;
+
+      workouts[selectedDate] = { type, minutes, rhr };
+      saveData();
+      renderCalendar();
+      renderStats();
+      renderRHRChart();
+      closeModal();
+    }
+
+    // Boot
+    init();
+  </script>
+</body>
+</html>
